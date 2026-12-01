@@ -161,6 +161,14 @@ def main():
            ("recent_ifr", "lifetime_ifr")], ["RecentIFR", "LifetimeIFR"])
     check("LeechFinder switches all four on", column_mod.DEFAULT_KEYS,
           ("log_leech", "recent_ifr", "lifetime_ifr", "introduced_age"))
+    # The deck drilldown builds its own key list from the selected method, so
+    # it is the one that can drop a column while DEFAULT_KEYS still looks
+    # right. It went out once with only the forecast and the age.
+    check("the drilldown asks for all four too",
+          column_mod.keys_for("log_leech"), column_mod.DEFAULT_KEYS)
+    check("and keeps both IFR columns whichever method is picked",
+          [k for k in column_mod.keys_for("neural_leech")
+           if k in column_mod.IFR_KEYS], list(column_mod.IFR_KEYS))
 
     # --- cells -----------------------------------------------------------
     fetch_row = hooks.browser_did_fetch_row.one()

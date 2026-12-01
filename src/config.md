@@ -2,9 +2,9 @@
 
 Entry point: *Tools → LeechFinder*. Pick a deck under **Find Leeches** and the
 browser opens on that deck's active cards — new and suspended excluded, the
-same set the dialog counts — with the prediction column switched on,
-forecasting how many times you will press **Again** on each card over the
-next year:
+same set the dialog counts — with all four columns switched on. The
+prediction column forecasts how many times you will press **Again** on each
+card over the next year:
 
 - **Leech_Regression** — a 27-parameter log-linear regression on the summary
   features only: statistical analysis, no review sequence.

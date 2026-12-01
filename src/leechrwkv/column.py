@@ -477,9 +477,22 @@ LEECH_KEYS = (LINEAR_KEY,)
 # KEYS = LEECH_KEYS + (AGE_KEY,)
 KEYS = (NEURAL_KEY,) + LEECH_KEYS + IFR_KEYS + (AGE_KEY,)
 # What LeechFinder switches on: the forecast, what actually happened, then the
-# age that says how much history those two had to go on.
-# DEFAULT_KEYS = (NEURAL_KEY, AGE_KEY)
-DEFAULT_KEYS = (LINEAR_KEY, RECENT_IFR_KEY, LIFETIME_IFR_KEY, AGE_KEY)
+# age that says how much history those two had to go on. All four, because the
+# four are read together -- a forecast with no measured IFR beside it is the
+# one number the README tells you not to trust on its own.
+def keys_for(method_key):
+    """``DEFAULT_KEYS`` with ``method_key`` as the forecast column.
+
+    The deck drilldown knows which method is selected and nothing else about
+    the layout, so it asks here rather than assembling the tuple itself; that
+    is what keeps it from quietly dropping a column, as it did when it passed
+    just the method and the age.
+    """
+    return (method_key,) + IFR_KEYS + (AGE_KEY,)
+
+
+# DEFAULT_KEYS = keys_for(NEURAL_KEY)
+DEFAULT_KEYS = keys_for(LINEAR_KEY)
 
 
 def is_active(browser):

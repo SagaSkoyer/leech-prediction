@@ -692,9 +692,11 @@ class LeechFinder(QDialog):
 
         lay.addWidget(_hint(
             "Pick a deck. The browser opens on its active cards — new and "
-            "suspended excluded — with the column for the detection method "
-            "above turned on. It forecasts Again answers over the next year; "
-            "sort by it to put the worst cards on top."))
+            "suspended excluded — with four columns turned on: the detection "
+            "method's forecast of Again answers over the next year, "
+            "RecentIFR and LifetimeIFR for what actually happened, and "
+            "Introduced_Age for how much history those had to go on. Sort by "
+            "the forecast to put the worst cards on top."))
 
         self.tree = self._deck_tree(self._on_find_clicked)
         lay.addWidget(self.tree, 1)
@@ -711,10 +713,10 @@ class LeechFinder(QDialog):
         # true while browser_will_show fires and the automatic collection-wide
         # refresh stands down for the deck-scoped one started here. Scoring
         # itself is backgrounded, so this returns immediately.
-        browser = open_browser_for_deck(mw, name, after=after,
-                                        keys=(self._method()[2],
-                                              column_mod.AGE_KEY),
-                                        min_age_days=self._min_age_days())
+        browser = open_browser_for_deck(
+            mw, name, after=after,
+            keys=column_mod.keys_for(self._method()[2]),
+            min_age_days=self._min_age_days())
         self.accept()
         # accept() hands focus to this window's parent, the main window, so
         # the browser has to be raised once more after it.
