@@ -1,12 +1,12 @@
 ## Anki Leech Manager (Saga)
 
-Entry point: *Tools → LeechFinder*. Pick a deck under **Find Leeches** and the
+Entry point: *Tools → Leech Manager (Saga)*. Pick a deck under **Find Leeches** and the
 browser opens on that deck's active cards — new and suspended excluded, the
 same set the dialog counts — with all four columns switched on. The
 prediction column forecasts how many times you will press **Again** on each
 card over the next year:
 
-- **Leech_Regression** — a 27-parameter log-linear regression on the summary
+- **Leech_Score** — a 27-parameter log-linear regression on the summary
   features only: statistical analysis, no review sequence.
 
 Next to it, two columns of what actually happened — measured from your
@@ -47,7 +47,7 @@ the column layout; the browser's right-click header menu turns them off again.
 - **auto_refresh_on_browser_open** — quietly bring predictions up to date
   whenever the browser opens *with these columns showing*, capped so a cold
   cache cannot stall it. Turn off if you would rather refresh by hand from
-  *Tools → LeechFinder*.
+  *Tools → Leech Manager (Saga)*.
 - **annualise** — rescale the horizon count to a year. With a 365-day
   horizon the multiplier is 1.0, so this does nothing; it matters only for
   a model built at a shorter horizon.

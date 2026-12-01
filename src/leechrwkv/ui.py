@@ -1,6 +1,6 @@
 """LeechFinder -- the add-on's entry point.
 
-Tools > LeechFinder opens a modal with two sections:
+Tools > Leech Manager (Saga) opens a modal with two sections:
 
 ``Find Leeches``
     the deck tree. Clicking a deck opens the browser on that deck's active

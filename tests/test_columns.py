@@ -150,7 +150,7 @@ def main():
     check("LifetimeIFR is registered",
           columns["lifetime_ifr"].cards_mode_label, "LifetimeIFR")
     check("the forecast column is still there",
-          columns["log_leech"].cards_mode_label, "Leech_Regression")
+          columns["log_leech"].cards_mode_label, "Leech_Score")
     check("RecentIFR sorts worst-first by default",
           columns["recent_ifr"].sorting_cards,
           FakeBrowserColumns.SORTING_DESCENDING)
@@ -169,6 +169,24 @@ def main():
     check("and keeps both IFR columns whichever method is picked",
           [k for k in column_mod.keys_for("neural_leech")
            if k in column_mod.IFR_KEYS], list(column_mod.IFR_KEYS))
+
+    # --- where they land -------------------------------------------------
+    # Sort Field, then the four, then everything else: the drilldown opens on
+    # that layout however the user has dragged the table about since.
+    four = list(column_mod.DEFAULT_KEYS)
+    order, at = column_mod.front_order(["noteFld", "cardDue", "deck"], four)
+    check("Sort Field leads, then the four, then the rest",
+          order, ["noteFld"] + four + ["cardDue", "deck"])
+    check("and the block starts after Sort Field", at, 1)
+
+    order, at = column_mod.front_order(["cardDue", "noteFld", "deck"], four)
+    check("Sort Field is pulled to the front from wherever it sat",
+          order, ["noteFld"] + four + ["cardDue", "deck"])
+
+    order, at = column_mod.front_order(["cardDue", "deck"], four)
+    check("with no Sort Field column the four simply lead",
+          order, four + ["cardDue", "deck"])
+    check("and the block starts at 0", at, 0)
 
     # --- cells -----------------------------------------------------------
     fetch_row = hooks.browser_did_fetch_row.one()

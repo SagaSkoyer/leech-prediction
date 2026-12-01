@@ -17,7 +17,7 @@ That link always points at the current build of `main`; the
 
 ## Using it
 
-**Tools → LeechFinder**, pick a deck, and the browser opens on that deck with
+**Tools → Leech Manager (Saga)**, pick a deck, and the browser opens on that deck with
 the columns switched on. Click a column header to sort. Worst cards at the
 top.
 
@@ -27,7 +27,7 @@ That's it. Nothing is suspended or deleted for you — you look, you decide.
 
 | Column | What it's telling you |
 |---|---|
-| **Leech_Regression** | How many times you'll probably hit **Again** on this card over the next year, if you keep studying the way you do now. |
+| **Leech_Score** | How many times you'll probably hit **Again** on this card over the next year, if you keep studying the way you do now. |
 | **RecentIFR** | Of the last 10 days you saw this card, how often you got it wrong the *first* time it came up that day. |
 | **LifetimeIFR** | Same thing, but over the card's whole history. |
 | **Introduced_Age** | How many days ago you first saw the card. |
@@ -68,7 +68,7 @@ Suspend* column on the deck tree. Nothing is ever suspended for you.
   age columns are read straight from your review log and are instant.
 - The columns are off until you open LeechFinder, so a browser you opened to
   fix a typo costs you nothing.
-- **LeechFinder → Analyze** checks the forecast against the failures you
+- **Leech Manager → Analyze** checks the forecast against the failures you
   actually gave it, deck by deck, if you want to see whether to believe it.
 
 ## Under the hood
