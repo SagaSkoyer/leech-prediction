@@ -2,7 +2,20 @@ name: build
 
 # Every push and every pull request leaves a ready-to-install .ankiaddon
 # attached to the run, so there is never a question of which build a review
-# is looking at. Push a v* tag and the same file goes on a GitHub release.
+# is looking at.
+#
+# On top of that:
+#   push to main  -> the "latest" pre-release is rebuilt and its files
+#                    replaced, so there is always one stable URL holding the
+#                    current build of main:
+#                    releases/download/latest/AnkiLeechManagerSaga.ankiaddon
+#                    releases/download/latest/AnkiLeechManagerSaga.zip
+#   push of a v*  -> a permanent release for that version.
+#
+# Each release carries the same archive twice, once as .ankiaddon and once
+# as .zip -- identical bytes, since an .ankiaddon is just a renamed zip.
+# Either is the bare archive rather than GitHub's artifact wrapper, so it
+# goes straight to AnkiWeb with no unwrapping step.
 on:
   push:
     branches: [main]
@@ -11,13 +24,20 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write        # needed only by the release step on a tag
+  contents: write        # needed by the release steps; harmless otherwise
+
+# Two quick pushes to main would otherwise race to move the "latest" tag.
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0        # the rolling release moves a tag
 
       - uses: actions/setup-python@v7
         with:
@@ -37,31 +57,123 @@ jobs:
       - name: Build
         run: python tools/build.py
 
-      - name: Describe the build
+      # AnkiWeb rejects an archive with a wrapping folder or a __pycache__
+      # in it, and that rejection happens after the upload, by hand. Catch
+      # it here instead.
+      - name: Check AnkiWeb will accept the package
         run: |
-          echo '### Add-on built' >> "$GITHUB_STEP_SUMMARY"
-          echo '' >> "$GITHUB_STEP_SUMMARY"
-          echo 'Download it from the **Artifacts** section of this run, then' >> "$GITHUB_STEP_SUMMARY"
-          echo 'either double-click the `.ankiaddon` file to install it, or' >> "$GITHUB_STEP_SUMMARY"
-          echo 'upload it at <https://ankiweb.net/shared/upload>.' >> "$GITHUB_STEP_SUMMARY"
-          echo '' >> "$GITHUB_STEP_SUMMARY"
-          echo '```' >> "$GITHUB_STEP_SUMMARY"
-          ls -l dist >> "$GITHUB_STEP_SUMMARY"
-          sha256sum dist/*.ankiaddon >> "$GITHUB_STEP_SUMMARY"
-          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          python - <<'PY'
+          import sys, zipfile, glob
 
-      # GitHub zips artifacts on download, so what lands on disk is
-      # <name>.zip containing the .ankiaddon. Unzip once, then install.
+          path = glob.glob("dist/*.ankiaddon")
+          if len(path) != 1:
+              sys.exit(f"expected exactly one .ankiaddon, got {path}")
+          names = zipfile.ZipFile(path[0]).namelist()
+
+          problems = []
+          if "__init__.py" not in names:
+              problems.append("__init__.py is not at the root of the zip "
+                              "(AnkiWeb refuses a wrapping folder)")
+          bad = [n for n in names if "__pycache__" in n or n.endswith(".pyc")]
+          if bad:
+              problems.append(f"compiled Python in the zip: {bad}")
+          if "meta.json" in names:
+              problems.append("meta.json would overwrite the user's config")
+          if problems:
+              sys.exit("package rejected:\n  " + "\n  ".join(problems))
+
+          print(f"{path[0]}: {len(names)} files, root looks right")
+          PY
+
+      # An .ankiaddon *is* a zip with a different extension, so this is a
+      # straight copy, not a second build -- identical bytes, identical
+      # sha256. Both names ship so that whichever one the AnkiWeb upload
+      # form or the desktop happens to want is already sitting there.
+      # Deliberately after the check above: only a package that passed
+      # gets copied.
+      - name: Copy it under a .zip name too
+        run: |
+          file=$(ls dist/*.ankiaddon)
+          cp "$file" "${file%.ankiaddon}.zip"
+
+      - name: Describe the package
+        id: pkg
+        run: |
+          file=$(ls dist/*.ankiaddon)
+          zip="${file%.ankiaddon}.zip"
+          # Same bytes under both names, or something above went wrong.
+          cmp "$file" "$zip"
+          {
+            echo "path=$file"
+            echo "name=$(basename "$file")"
+            echo "zip=$zip"
+            echo "zipname=$(basename "$zip")"
+            echo "sha256=$(sha256sum "$file" | cut -d' ' -f1)"
+            # Rounded, not truncated, so this agrees with tools/build.py.
+            echo "kib=$(( ($(stat -c%s "$file") + 512) / 1024 ))"
+          } >> "$GITHUB_OUTPUT"
+
+      # One body, used by the run summary and by whichever release this push
+      # produces, so the instructions never drift between them.
+      - name: Write the release notes
+        run: |
+          cat > notes.md <<EOF
+          Built by GitHub from [\`${GITHUB_SHA:0:7}\`](${{ github.server_url }}/${{ github.repository }}/commit/${{ github.sha }}) in [run #${{ github.run_number }}](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}).
+
+          The two files below are **identical byte for byte** -- an \`.ankiaddon\` is a zip with a different extension. Take whichever one suits what you are feeding it to.
+
+          | File | Use it for |
+          |---|---|
+          | \`${{ steps.pkg.outputs.name }}\` | Installing: double-click it, with Anki closed. |
+          | \`${{ steps.pkg.outputs.zipname }}\` | The AnkiWeb upload form, or looking inside without renaming anything. |
+
+          **To publish it on AnkiWeb:** upload either file as-is at <https://ankiweb.net/shared/addons> (the Upload button). The add-on's files are already at the root of the archive, which is the shape AnkiWeb wants -- do not rezip it and do not restructure it.
+
+          \`\`\`
+          ${{ steps.pkg.outputs.name }}
+          ${{ steps.pkg.outputs.zipname }}
+          ${{ steps.pkg.outputs.kib }} KiB each
+          sha256 ${{ steps.pkg.outputs.sha256 }}  (both files)
+          \`\`\`
+          EOF
+          cat notes.md >> "$GITHUB_STEP_SUMMARY"
+
+      # GitHub zips artifacts on download, so what lands on disk here is
+      # <name>.zip *containing* the .ankiaddon. For an AnkiWeb upload prefer
+      # the release asset below, which is the bare .ankiaddon.
       - uses: actions/upload-artifact@v7
         with:
           name: AnkiLeechManagerSaga-${{ github.sha }}
-          path: dist/*.ankiaddon
+          path: |
+            dist/*.ankiaddon
+            dist/*.zip
           if-no-files-found: error
           retention-days: 90
 
-      - name: Attach to the release
+      # Rebuilt on every push to main. Deleted and recreated rather than
+      # edited, because updating a release in place leaves the "latest" tag
+      # pointing at whatever commit first created it.
+      - name: Publish the rolling build
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete latest --yes || true
+          git push --force origin "${GITHUB_SHA}:refs/tags/latest"
+          gh release create latest \
+            "${{ steps.pkg.outputs.path }}" \
+            "${{ steps.pkg.outputs.zip }}" \
+            --title "Latest build from main" \
+            --notes-file notes.md \
+            --prerelease
+
+      - name: Publish the tagged release
         if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v3
-        with:
-          files: dist/*.ankiaddon
-          generate_release_notes: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" \
+            "${{ steps.pkg.outputs.path }}" \
+            "${{ steps.pkg.outputs.zip }}" \
+            --title "${GITHUB_REF_NAME}" \
+            --notes-file notes.md

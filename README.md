@@ -8,10 +8,12 @@ columns in the card browser that tell you something useful.
 
 ## Install
 
-Grab the `.ankiaddon` file from the
-[latest build](../../actions/workflows/build.yml) (open the newest run →
-**Artifacts** → download → unzip), then double-click it. Anki restarts and
-you're done.
+Download
+[`AnkiLeechManagerSaga.ankiaddon`](../../releases/download/latest/AnkiLeechManagerSaga.ankiaddon)
+and double-click it, with Anki closed. Anki restarts and you're done.
+
+That link always points at the current build of `main`; the
+[releases page](../../releases) has the tagged versions.
 
 ## Using it
 
@@ -93,10 +95,18 @@ python tests/test_ifr.py
 python tests/test_columns.py
 ```
 
-Every push and PR builds the same file in CI and attaches it to the run, so
-there's always an installable artifact ready for
-[AnkiWeb](https://ankiweb.net/shared/upload). Tag a commit `v1.2.3` and it
-goes on a release too.
+CI builds the same package on every push and PR. A push to `main` also
+replaces the files on the rolling [`latest`](../../releases/tag/latest)
+pre-release, and tagging a commit `v1.2.3` cuts a permanent release for that
+version.
+
+Each release carries the archive under both names — `.ankiaddon` for
+double-click installing, `.zip` for the upload form — and they are identical
+byte for byte, because an `.ankiaddon` is a zip with a different extension.
+The add-on's files sit at the root of it, which is the shape
+[AnkiWeb](https://ankiweb.net/shared/addons) wants, so either uploads as-is
+with no rezipping. (A run's **Artifacts** download is those same files inside
+GitHub's own zip wrapper, so that one needs unzipping once first.)
 
 ## Credit
 
