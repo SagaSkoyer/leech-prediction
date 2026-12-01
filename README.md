@@ -48,8 +48,14 @@ A few seconds of reading the numbers together:
 - **Anything with a tiny Introduced_Age** → ignore it. A card you've seen
   four times looks terrible because it's new, not because it's bad.
 
-That last one is worth setting properly: LeechFinder has an **Ignore cards
-less than N days since first review** box. 30 or so is sensible.
+That last one is handled for you: LeechFinder's **Ignore cards less than N
+days since first review** box starts at 30, so cards you have not had long
+enough to judge stay out of the deck counts, out of the browser a deck opens,
+and out of Analyze. Clear the box if you want every card back.
+
+The **Target suspension %** box next to it starts at 10 — the share of each
+deck you are willing to have suspended, which is what fills the *Cards to
+Suspend* column on the deck tree. Nothing is ever suspended for you.
 
 ## Odds and ends
 

@@ -4,6 +4,6 @@
   "annualise": true,
   "refresh_after_review_session": true,
   "method": "regression",
-  "target_suspend_pct": "",
-  "min_age_days": ""
+  "target_suspend_pct": "10",
+  "min_age_days": "30"
 }

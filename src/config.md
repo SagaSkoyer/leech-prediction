@@ -58,12 +58,13 @@ the column layout; the browser's right-click header menu turns them off again.
   available while RWKV is off; `"neural"` from an older config falls back to
   it. Set from the *Detection method* dropdown.
 - **target_suspend_pct** — the *Target suspension %* box, stored as typed.
-  Blank means no target. It drives the deck tree's *Cards to Suspend* column
-  and nothing else: the add-on never suspends anything itself.
+  Defaults to `"10"`; clear the box for no target. It drives the deck tree's
+  *Cards to Suspend* column and nothing else: the add-on never suspends
+  anything itself.
 - **min_age_days** — the *Ignore cards less than N days since first review*
-  box, stored as typed. Blank keeps every card. Set, it drops cards first
-  answered more recently than that from the deck counts, from the browser a
-  deck opens, and from Analyze. Implemented with Anki's own `introduced:`
+  box, stored as typed. Defaults to `"30"`; clear the box to keep every card.
+  Set, it drops cards first answered more recently than that from the deck
+  counts, from the browser a deck opens, and from Analyze. Implemented with Anki's own `introduced:`
   search, which counts real answers only (revlog `type` 0-3 with `ease` 1-4,
   measured back from the scheduler's day rollover), so a manual entry or
   set-due-date does not make a card look older than it is, and a card never

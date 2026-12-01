@@ -64,12 +64,15 @@ DEFAULT_CONFIG = {
     # "method": "neural",
     "method": "regression",
     # Share of each deck you are willing to have suspended, as typed. Blank
-    # means no target and an empty Cards to Suspend column.
-    "target_suspend_pct": "",
+    # means no target and an empty Cards to Suspend column. Defaults to 10%:
+    # a figure worth seeing on first open, and well short of the 20% that
+    # counts as an aggressive prune.
+    "target_suspend_pct": ui_mod.DEFAULT_TARGET_PCT,
     # Drop cards whose first real review is newer than this many days, as
     # typed. Blank keeps every card. A card with only a few answers has no
-    # track record to judge and scores badly just for being new.
-    "min_age_days": "",
+    # track record to judge and scores badly just for being new, so the
+    # default drops the first 30 days rather than ranking them.
+    "min_age_days": ui_mod.DEFAULT_MIN_AGE_DAYS,
 }
 
 # MODEL_PATH is still passed and still ignored: it is the RWKV model file,
