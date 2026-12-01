@@ -1,6 +1,6 @@
 """LeechFinder -- the add-on's entry point.
 
-Tools > LeechFinder opens a modal with two sections:
+Tools > Leech Manager (Saga) opens a modal with two sections:
 
 ``Find Leeches``
     the deck tree. Clicking a deck opens the browser on that deck's active
@@ -83,6 +83,19 @@ AGAIN_WINDOW_DAYS = 365
 
 # The cut-offs worth acting on. 5% is a cautious prune, 20% is aggressive.
 BANDS = (0.05, 0.10, 0.20)
+
+# Defaults for the two settings boxes, as typed into them -- strings, since
+# that is how both are stored and parsed. The add-on's DEFAULT_CONFIG reads
+# them from here, so the boxes and the stored config cannot drift apart.
+#
+# 10%: a middling target between the cautious and aggressive ends of BANDS,
+# and a number worth seeing in Cards to Suspend on first open rather than an
+# empty column.
+DEFAULT_TARGET_PCT = "10"
+# 30 days: a card answered only a handful of times has no track record, and
+# ranks badly for being new rather than for being hard. Both boxes can still
+# be cleared to blank, which means no target and keep every card.
+DEFAULT_MIN_AGE_DAYS = "30"
 
 
 # ---------------------------------------------------------------------------
@@ -274,8 +287,9 @@ def capture(scores, agains):
 def parse_pct(text):
     """``"12"`` / ``"12%"`` / ``"12.5"`` -> 0.125. Anything else -> None.
 
-    Blank means no target, which is the default: the column it drives stays
-    empty rather than showing a number nobody asked for.
+    Blank means no target -- the column it drives stays empty rather than
+    showing a number nobody asked for. It is not the default any more
+    (``DEFAULT_TARGET_PCT`` is), but clearing the box still gets you there.
     """
     if text is None:
         return None
@@ -296,7 +310,9 @@ def parse_days(text):
     """``"30"`` -> 30. Blank, zero or junk -> None, meaning keep every card.
 
     Whole days only, and a fraction rounds down to one: "days since first
-    review" is not a quantity anyone means to half.
+    review" is not a quantity anyone means to half. The box starts at
+    ``DEFAULT_MIN_AGE_DAYS`` rather than blank, so keeping every card is
+    something you clear the box to ask for.
     """
     if text is None:
         return None
@@ -443,12 +459,14 @@ class LeechFinder(QDialog):
         self.target_edit = QLineEdit(bar)
         self.target_edit.setPlaceholderText("blank")
         self.target_edit.setMaximumWidth(70)
-        self.target_edit.setText(str(self._setting("target_suspend_pct", "")))
+        self.target_edit.setText(
+            str(self._setting("target_suspend_pct", DEFAULT_TARGET_PCT)))
         self.target_edit.setToolTip(
             "Share of each deck you are willing to have suspended, counting "
             "active plus already-suspended cards.\n"
-            "Leave blank for no target. Fills in the Cards to Suspend "
-            "column; nothing is suspended for you.")
+            f"Defaults to {DEFAULT_TARGET_PCT}%; clear the box for no "
+            "target. Fills in the Cards to Suspend column; nothing is "
+            "suspended for you.")
         # textChanged, not editingFinished: the column should follow what is
         # typed, so a half-typed "1" of "15" showing its own answer is the
         # intended behaviour rather than a flicker to explain away.
@@ -460,7 +478,8 @@ class LeechFinder(QDialog):
         self.age_edit = QLineEdit(bar)
         self.age_edit.setPlaceholderText("blank")
         self.age_edit.setMaximumWidth(60)
-        self.age_edit.setText(str(self._setting("min_age_days", "")))
+        self.age_edit.setText(
+            str(self._setting("min_age_days", DEFAULT_MIN_AGE_DAYS)))
         self.age_edit.setToolTip(
             "Drop cards whose first real review was more recently than "
             "this, everywhere in LeechFinder: the deck counts, the browser "
@@ -471,7 +490,8 @@ class LeechFinder(QDialog):
             "reviews, so a card reset and relearned last week reads as a "
             "week old, not as years. A card never answered at all counts as "
             "too young.\n"
-            "Leave blank to keep every card.")
+            f"Defaults to {DEFAULT_MIN_AGE_DAYS} days; clear the box to keep "
+            "every card.")
         # Unlike the target, this one waits for you to finish: it re-counts
         # every deck against the revlog, which is too much work to redo on
         # each keystroke of "30".
@@ -525,7 +545,7 @@ class LeechFinder(QDialog):
 
     def _on_age_changed(self):
         text = self.age_edit.text().strip()
-        if text == self._setting("min_age_days", ""):
+        if text == self._setting("min_age_days", DEFAULT_MIN_AGE_DAYS):
             return          # editingFinished also fires on plain focus-out
         self._save_setting("min_age_days", text)
         # Every deck's counts change, so the trees are rebuilt rather than
@@ -672,9 +692,11 @@ class LeechFinder(QDialog):
 
         lay.addWidget(_hint(
             "Pick a deck. The browser opens on its active cards — new and "
-            "suspended excluded — with the column for the detection method "
-            "above turned on. It forecasts Again answers over the next year; "
-            "sort by it to put the worst cards on top."))
+            "suspended excluded — with four columns turned on: the detection "
+            "method's forecast of Again answers over the next year, "
+            "RecentIFR and LifetimeIFR for what actually happened, and "
+            "Introduced_Age for how much history those had to go on. Sort by "
+            "the forecast to put the worst cards on top."))
 
         self.tree = self._deck_tree(self._on_find_clicked)
         lay.addWidget(self.tree, 1)
@@ -691,10 +713,10 @@ class LeechFinder(QDialog):
         # true while browser_will_show fires and the automatic collection-wide
         # refresh stands down for the deck-scoped one started here. Scoring
         # itself is backgrounded, so this returns immediately.
-        browser = open_browser_for_deck(mw, name, after=after,
-                                        keys=(self._method()[2],
-                                              column_mod.AGE_KEY),
-                                        min_age_days=self._min_age_days())
+        browser = open_browser_for_deck(
+            mw, name, after=after,
+            keys=column_mod.keys_for(self._method()[2]),
+            min_age_days=self._min_age_days())
         self.accept()
         # accept() hands focus to this window's parent, the main window, so
         # the browser has to be raised once more after it.

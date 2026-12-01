@@ -5,7 +5,7 @@ and for what it has already cost you:
 
 | Column | Model | Parameters | Reads |
 |---|---|---|---|
-| **Leech_Regression** | log-linear Poisson GLM | 27 | the 26 summary features |
+| **Leech_Score** | log-linear Poisson GLM | 27 | the 26 summary features |
 | **RecentIFR** | none — measured | — | the revlog, last 10 review days |
 | **LifetimeIFR** | none — measured | — | the revlog, all review days |
 | **Introduced_Age** | none — measured | — | the revlog, first real review |
@@ -131,12 +131,12 @@ Details and what that dataset cannot supply are in `training/README.md`.
 
 ## Using it
 
-1. *Tools → LeechFinder*. Three settings sit above the tabs:
+1. *Tools → Leech Manager (Saga)*. Three settings sit above the tabs:
    - **Detection method** — `Statistical Regression`. One entry while RWKV is
      off; it picks which column the browser shows and which model Analyze
      scores.
-   - **Ignore cards less than N days since first review** — blank by
-     default. Set, it drops cards first answered more recently than that
+   - **Ignore cards less than N days since first review** — `30` by
+     default; clear the box to keep every card. Set, it drops cards first answered more recently than that
      from the deck counts, from the browser a deck opens, and from Analyze:
      a card answered a handful of times has no track record to judge and
      scores badly simply for being new. Uses Anki's `introduced:` search,
@@ -144,15 +144,17 @@ Details and what that dataset cannot supply are in `training/README.md`.
      set-due-date does not make a card look older than it is, and a card
      never answered counts as too young. The browser's search bar shows the
      filter as `-introduced:30`.
-   - **Target suspension %** — blank by default. Filled in, the deck tree's
+   - **Target suspension %** — `10` by default; clear the box for no
+     target. Filled in, the deck tree's
      *Cards to Suspend* column shows how many more cards that deck needs
      suspended to reach the target, out of active plus already-suspended
      cards (new cards are excluded). Rounded up, capped at the active count,
      and never negative. Nothing is suspended for you.
 2. **Find Leeches**, then a deck. The browser opens on that deck's active
    cards — new and suspended excluded — with four columns switched on, and
-   scores them: **Leech_Regression**, then **RecentIFR**, **LifetimeIFR** and
-   **Introduced_Age** to its right. The forecast first, then what actually
+   scores them: Anki's own **Sort Field** leads, then **Leech_Score**,
+   **RecentIFR**, **LifetimeIFR** and **Introduced_Age**, with the rest of
+   the layout pushed right of them. The forecast first, then what actually
    happened, then how much history those had to go on. The age is whole days
    since the card's first real review, the same figure the minimum-age
    setting filters on, so a card reading 90 is exactly one a 90-day filter
@@ -203,12 +205,13 @@ Small slices are noisy: the top 5% of a 340-card deck is 17 cards, and a
 single card with a bad fortnight moves that number by several points. Read
 the deciles when the headline and the deck's size disagree.
 
-*Tools → LeechFinder → What do these numbers mean?* explains the model,
+*Tools → Leech Manager (Saga) → What do these numbers mean?* explains the model,
 `Leech_Regression`'s actual coefficients, and per-deck reliability.
 
 ## Why the regression is a model worth shipping on its own
 
-`Leech_Regression` is deliberately simple: 27 parameters, no review sequence,
+`Leech_Regression` -- the model behind the **Leech_Score** column -- is
+deliberately simple: 27 parameters, no review sequence,
 no deck term. That is what makes it the one to fall back to.
 
 **It was the bar.** If the RWKV could not beat a 27-parameter linear model, its
@@ -476,7 +479,7 @@ deck-specific inversion, which is what produced a *below-chance* ranking in
 the first place. Its failure mode on a thin deck is a mis-levelled number, not
 a reversed order.
 
-*Tools → LeechFinder → Model info* lists what metadata the active model file
+*Tools → Leech Manager (Saga) → Model info* lists what metadata the active model file
 carries.
 
 Regenerate the per-deck measurements after retraining — note that this reads

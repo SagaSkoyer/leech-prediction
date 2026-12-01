@@ -1,6 +1,6 @@
 """The browser columns.
 
-``Leech_Regression``
+``Leech_Score``
     a 27-parameter log-linear GLM's expected count of Again answers over the
     next year, from the static features only
 
@@ -37,7 +37,10 @@ from .schema import RATING_AGAIN, REAL_REVIEW_TYPES
 NEURAL_KEY = "neural_leech"
 NEURAL_LABEL = "Leech_Neural"
 LINEAR_KEY = "log_leech"
-LINEAR_LABEL = "Leech_Regression"
+# The column header. Not the model's name -- that is still the Poisson
+# regression, and the training write-up calls it Leech_Regression -- but what
+# the header has room to say and what the number actually is: a score.
+LINEAR_LABEL = "Leech_Score"
 AGE_KEY = "introduced_age"
 AGE_LABEL = "Introduced_Age"
 RECENT_IFR_KEY = "recent_ifr"
@@ -52,7 +55,8 @@ NO_SCORE = "—"     # nothing to predict: the card has never been reviewed
 UNRELIABLE_SUFFIX = "?"
 
 _SHARED_TAIL = (
-    "\n'...' means not scored yet - open that deck from Tools > LeechFinder "
+    "\n'...' means not scored yet - open that deck from "
+    "Tools > Leech Manager (Saga) "
     "and it is scored in full.\n"
     "A trailing '?' means the number should not be trusted: that root deck "
     "scored at or below chance on held-out data (or could not be measured), "
@@ -477,15 +481,28 @@ LEECH_KEYS = (LINEAR_KEY,)
 # KEYS = LEECH_KEYS + (AGE_KEY,)
 KEYS = (NEURAL_KEY,) + LEECH_KEYS + IFR_KEYS + (AGE_KEY,)
 # What LeechFinder switches on: the forecast, what actually happened, then the
-# age that says how much history those two had to go on.
-# DEFAULT_KEYS = (NEURAL_KEY, AGE_KEY)
-DEFAULT_KEYS = (LINEAR_KEY, RECENT_IFR_KEY, LIFETIME_IFR_KEY, AGE_KEY)
+# age that says how much history those two had to go on. All four, because the
+# four are read together -- a forecast with no measured IFR beside it is the
+# one number the README tells you not to trust on its own.
+def keys_for(method_key):
+    """``DEFAULT_KEYS`` with ``method_key`` as the forecast column.
+
+    The deck drilldown knows which method is selected and nothing else about
+    the layout, so it asks here rather than assembling the tuple itself; that
+    is what keeps it from quietly dropping a column, as it did when it passed
+    just the method and the age.
+    """
+    return (method_key,) + IFR_KEYS + (AGE_KEY,)
+
+
+# DEFAULT_KEYS = keys_for(NEURAL_KEY)
+DEFAULT_KEYS = keys_for(LINEAR_KEY)
 
 
 def is_active(browser):
     """True when a prediction column is showing in this browser's mode.
 
-    Only the prediction columns count -- just Leech_Regression while RWKV is
+    Only the prediction columns count -- just Leech_Score while RWKV is
     off. The age column reads straight from the revlog and needs no scoring,
     so it alone is not a reason to start a refresh.
     """
@@ -497,14 +514,35 @@ def is_active(browser):
         return False
 
 
-# Where the columns land when LeechFinder switches them on: straight after
-# the first column, so they are the next thing you read rather than being
-# appended off the right edge of a wide table.
-INSERT_AT = 1
+# Anki's own Sort Field column. It is what identifies the card to a human, so
+# it stays in front of this add-on's numbers rather than being pushed right of
+# them -- a table of scores with no card text beside them reads as nothing.
+SORT_FIELD_KEY = "noteFld"
 
 
-def activate(browser, position=INSERT_AT, keys=DEFAULT_KEYS):
-    """Show ``keys`` in ``browser`` at ``position``, if they are not there.
+def front_order(rest, keys):
+    """``(ordered, block_at)``: Sort Field, then ``keys``, then ``rest``.
+
+    ``rest`` is the layout with this add-on's own columns already stripped
+    out. Sort Field is pulled to the very front if the layout has it at all,
+    and the add-on's block goes straight after it, so the drilldown opens on
+    the same five leading columns however the user has since dragged the
+    table about. Everything else keeps its order, just further right.
+
+    Without a Sort Field column -- it can be switched off -- the block simply
+    leads. ``block_at`` is where it starts, which the header's visual order
+    needs separately from the logical list.
+    """
+    lead = [SORT_FIELD_KEY] if SORT_FIELD_KEY in rest else []
+    tail = [c for c in rest if c not in lead]
+    return lead + list(keys) + tail, len(lead)
+
+
+def activate(browser, position=None, keys=DEFAULT_KEYS):
+    """Show ``keys`` in ``browser``, leading the table, if not already there.
+
+    ``position`` overrides the placement with a plain index into the columns
+    this add-on does not own; the default follows ``front_order``.
 
     Any of this add-on's columns not named in ``keys`` is taken off: the
     Detection method setting picks one ranking, and leaving the other on
@@ -532,8 +570,15 @@ def activate(browser, position=INSERT_AT, keys=DEFAULT_KEYS):
     current = list(state.active_columns)
     # Strips every key this add-on owns, so the ones not in `keys` come off.
     rest = [c for c in current if c not in KEYS]
-    pos = max(0, min(position, len(rest)))
-    want = rest[:pos] + list(keys) + rest[pos:]
+    if position is None:
+        want, pos = front_order(rest, keys)
+        # Sort Field moved too, so the header has to be told about it as well.
+        block = want[:pos] + list(keys)
+        block_at = 0
+    else:
+        pos = max(0, min(position, len(rest)))
+        want = rest[:pos] + list(keys) + rest[pos:]
+        block, block_at = list(keys), pos
     if want == current:
         return False
 
@@ -553,12 +598,12 @@ def activate(browser, position=INSERT_AT, keys=DEFAULT_KEYS):
     # Now the header's visual order, which the logical list does not control.
     try:
         hh = table._horizontal_header()
-        for offset, key in enumerate(keys):
+        for offset, key in enumerate(block):
             logical = model.active_column_index(key)
             if logical is None:
                 continue
             visual = hh.visualIndex(logical)
-            target = pos + offset
+            target = block_at + offset
             if visual != -1 and visual != target:
                 hh.moveSection(visual, target)
     except Exception:

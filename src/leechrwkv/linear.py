@@ -1,4 +1,4 @@
-"""A log-linear GLM over the static features -- the `Leech_Regression` column.
+"""A log-linear GLM over the static features -- the `Leech_Score` column.
 
 A deliberately simple second opinion on the same question the RWKV answers:
 how many times will this card be failed over the horizon? 27 parameters

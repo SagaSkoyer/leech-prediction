@@ -17,7 +17,7 @@ That link always points at the current build of `main`; the
 
 ## Using it
 
-**Tools → LeechFinder**, pick a deck, and the browser opens on that deck with
+**Tools → Leech Manager (Saga)**, pick a deck, and the browser opens on that deck with
 the columns switched on. Click a column header to sort. Worst cards at the
 top.
 
@@ -27,7 +27,7 @@ That's it. Nothing is suspended or deleted for you — you look, you decide.
 
 | Column | What it's telling you |
 |---|---|
-| **Leech_Regression** | How many times you'll probably hit **Again** on this card over the next year, if you keep studying the way you do now. |
+| **Leech_Score** | How many times you'll probably hit **Again** on this card over the next year, if you keep studying the way you do now. |
 | **RecentIFR** | Of the last 10 days you saw this card, how often you got it wrong the *first* time it came up that day. |
 | **LifetimeIFR** | Same thing, but over the card's whole history. |
 | **Introduced_Age** | How many days ago you first saw the card. |
@@ -48,8 +48,14 @@ A few seconds of reading the numbers together:
 - **Anything with a tiny Introduced_Age** → ignore it. A card you've seen
   four times looks terrible because it's new, not because it's bad.
 
-That last one is worth setting properly: LeechFinder has an **Ignore cards
-less than N days since first review** box. 30 or so is sensible.
+That last one is handled for you: LeechFinder's **Ignore cards less than N
+days since first review** box starts at 30, so cards you have not had long
+enough to judge stay out of the deck counts, out of the browser a deck opens,
+and out of Analyze. Clear the box if you want every card back.
+
+The **Target suspension %** box next to it starts at 10 — the share of each
+deck you are willing to have suspended, which is what fills the *Cards to
+Suspend* column on the deck tree. Nothing is ever suspended for you.
 
 ## Odds and ends
 
@@ -62,7 +68,7 @@ less than N days since first review** box. 30 or so is sensible.
   age columns are read straight from your review log and are instant.
 - The columns are off until you open LeechFinder, so a browser you opened to
   fix a typo costs you nothing.
-- **LeechFinder → Analyze** checks the forecast against the failures you
+- **Leech Manager → Analyze** checks the forecast against the failures you
   actually gave it, deck by deck, if you want to see whether to believe it.
 
 ## Under the hood

@@ -21,8 +21,9 @@ young cards on short intervals at the top simply because they come round
 often; ranking by failures puts the cards you keep getting wrong at the top,
 which is what a leech is.
 
-Entry point: Tools > LeechFinder. The columns are off until the user picks a
-deck there, so a browser opened for anything else pays nothing for them.
+Entry point: Tools > Leech Manager (Saga). The columns are off until the
+user picks a deck there, so a browser opened for anything else pays nothing
+for them.
 
 Scoring never happens on the UI thread. The browser column reads a cache in
 ``user_files/cache.db``; a background job keeps that cache current.
@@ -47,6 +48,11 @@ MODEL_PATH = os.path.join(USER_FILES, "model.json")
 LINEAR_PATH = os.path.join(USER_FILES, "linear.json")
 CACHE_PATH = os.path.join(USER_FILES, "cache.db")
 
+# What the Tools menu entry reads. The dialog it opens is still LeechFinder;
+# this is the add-on's own name, which is what someone scanning a long Tools
+# menu for the thing they installed is actually looking for.
+MENU_LABEL = "Leech Manager (Saga)"
+
 DEFAULT_CONFIG = {
     "auto_refresh_on_browser_open": True,
     # Set once the saved browser layout has had the columns stripped out of
@@ -64,12 +70,15 @@ DEFAULT_CONFIG = {
     # "method": "neural",
     "method": "regression",
     # Share of each deck you are willing to have suspended, as typed. Blank
-    # means no target and an empty Cards to Suspend column.
-    "target_suspend_pct": "",
+    # means no target and an empty Cards to Suspend column. Defaults to 10%:
+    # a figure worth seeing on first open, and well short of the 20% that
+    # counts as an aggressive prune.
+    "target_suspend_pct": ui_mod.DEFAULT_TARGET_PCT,
     # Drop cards whose first real review is newer than this many days, as
     # typed. Blank keeps every card. A card with only a few answers has no
-    # track record to judge and scores badly just for being new.
-    "min_age_days": "",
+    # track record to judge and scores badly just for being new, so the
+    # default drops the first 30 days rather than ranking them.
+    "min_age_days": ui_mod.DEFAULT_MIN_AGE_DAYS,
 }
 
 # MODEL_PATH is still passed and still ignored: it is the RWKV model file,
@@ -178,7 +187,7 @@ def _run_refresh(rebuild=False, quiet=False, on_done=None, limit=None,
             # columns-on-by-hand path gets here -- coming in through
             # LeechFinder scores the clicked deck in full, uncapped.
             tooltip(f"Leech Manager: {total - done} cards still unscored — "
-                    f"Tools → LeechFinder, then click the deck to score it")
+                    f"Tools → {MENU_LABEL}, then click the deck to score it")
         _refresh_open_browsers()
         if on_done is not None:
             on_done(result)
@@ -276,7 +285,7 @@ _menu_action = None
 
 
 def _build_menu():
-    """Add Tools > LeechFinder, once.
+    """Add the Tools entry, once.
 
     ``profile_did_open`` fires again on a profile switch, and the Tools menu
     survives it, so without the guard the entry would pile up.
@@ -284,7 +293,7 @@ def _build_menu():
     global _menu_action
     if _menu_action is not None:
         return
-    _menu_action = QAction("LeechFinder", mw)
+    _menu_action = QAction(MENU_LABEL, mw)
     qconnect(_menu_action.triggered, lambda *_: _show_leechfinder())
     mw.form.menuTools.addAction(_menu_action)
 
