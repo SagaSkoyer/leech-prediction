@@ -1,0 +1,24 @@
+# Build output
+dist/
+
+# Python
+__pycache__/
+*.py[cod]
+
+# One person's prediction cache; rebuilt on first use.
+src/user_files/cache.db
+
+# Training data: a copy of a collection and ~150 MB of pickled datasets.
+# The scripts that produce them are tracked; their output is not.
+src/training/*.pkl
+src/training/col_copy.anki2
+src/training/col_copy.anki2-*
+src/training/col_copy.media/
+src/training/*.log
+
+# The upstream add-on the IFR columns came from, kept locally for reference.
+929264386.zip
+
+# Add-on debug droppings
+safe_mode.txt
+*_debug.log

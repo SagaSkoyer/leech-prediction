@@ -1,0 +1,9 @@
+{
+  "auto_refresh_on_browser_open": true,
+  "show_as_percent": true,
+  "annualise": true,
+  "refresh_after_review_session": true,
+  "method": "regression",
+  "target_suspend_pct": "",
+  "min_age_days": ""
+}

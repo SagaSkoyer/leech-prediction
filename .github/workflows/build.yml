@@ -1,0 +1,67 @@
+name: build
+
+# Every push and every pull request leaves a ready-to-install .ankiaddon
+# attached to the run, so there is never a question of which build a review
+# is looking at. Push a v* tag and the same file goes on a GitHub release.
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write        # needed only by the release step on a tag
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      # Pure standard library, deliberately: the add-on ships no
+      # dependencies, so neither does its build.
+      - name: Check it parses
+        run: python -m compileall -q src tools tests
+
+      - name: Test the IFR arithmetic
+        run: python tests/test_ifr.py
+
+      - name: Test the browser column wiring
+        run: python tests/test_columns.py
+
+      - name: Build
+        run: python tools/build.py
+
+      - name: Describe the build
+        run: |
+          echo '### Add-on built' >> "$GITHUB_STEP_SUMMARY"
+          echo '' >> "$GITHUB_STEP_SUMMARY"
+          echo 'Download it from the **Artifacts** section of this run, then' >> "$GITHUB_STEP_SUMMARY"
+          echo 'either double-click the `.ankiaddon` file to install it, or' >> "$GITHUB_STEP_SUMMARY"
+          echo 'upload it at <https://ankiweb.net/shared/upload>.' >> "$GITHUB_STEP_SUMMARY"
+          echo '' >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          ls -l dist >> "$GITHUB_STEP_SUMMARY"
+          sha256sum dist/*.ankiaddon >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+
+      # GitHub zips artifacts on download, so what lands on disk is
+      # <name>.zip containing the .ankiaddon. Unzip once, then install.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AnkiLeechManagerSaga-${{ github.sha }}
+          path: dist/*.ankiaddon
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Attach to the release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*.ankiaddon
+          generate_release_notes: true

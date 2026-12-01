@@ -1,0 +1,49 @@
+C:\Users\spoon\AppData\Roaming\Anki2\addons21\leech_rwkv\training\train.py:146: RuntimeWarning: divide by zero encountered in log
+  term = np.where(y > 0, y * np.log(y / pred), 0.0)
+C:\Users\spoon\AppData\Roaming\Anki2\addons21\leech_rwkv\training\train.py:146: RuntimeWarning: invalid value encountered in multiply
+  term = np.where(y > 0, y * np.log(y / pred), 0.0)
+YOUR COLLECTION (reviews / 365d)
+  6812 held-out examples, observed mean 63.149
+  full model: deviance 65.3767  Spearman 0.7402
+
+  ranked by how much the feature moves the prediction (contribution SD)
+  feature                    coef  contrib SD  drop: dev  drop: Sp
+  desired_retention       +1.0938      1.0318   +16.2563   +0.0404
+  log_interval            +0.7007      0.6807    -2.3057   +0.0121
+  log_n_reviews           -0.6139      0.6294   +15.8233   +0.1234
+  log_shrink_count        +0.4490      0.4635    +4.8244   +0.0692
+  correct_streak          -0.4158      0.4150   +24.1174   +0.0549
+  expected_reviews        -0.3790      0.3778    -6.3622   +0.0049
+  log_deck_size           -0.9092      0.3640    +4.1567   +0.0000
+  log_total_fails         +0.3379      0.3357    +5.6812   +0.0457
+  log_recent30_fails      +0.2439      0.2421   +11.1178   +0.0185
+  fail_streak             +0.2325      0.2315   +10.4265   +0.0148
+  trend_fail_rate         -0.1392      0.1411    +0.1742   +0.0142
+  log_days_since_last     +0.1277      0.1264    -0.8885   +0.0039
+  last_rating_2           +0.0775      0.0669    -0.0234   +0.0030
+  trend_rating            +0.0563      0.0587    -0.3410   +0.0018
+  last_rating_1           -0.0544      0.0561    -1.6261   -0.0003
+  log_recent30_reviews    -0.0568      0.0559    -1.2866   +0.0005
+  recent7_fail_rate       +0.0525      0.0525    +1.7910   +0.0005
+  last_rating_3           +0.0412      0.0422    -1.1432   -0.0002
+  lifetime_fail_rate      +0.0407      0.0411    +1.1188   -0.0005
+  log_mean_taken          -0.0251      0.0260    +0.0584   +0.0019
+  recent30_fail_rate      +0.0222      0.0226    +0.9164   +0.0002
+  is_relearning           +0.0131      0.0128    +0.2297   -0.0000
+  last_rating_4           -0.1124      0.0118    +0.1074   +0.0002
+  days_to_due_scaled      +0.0043      0.0041    -0.0922   +0.0000
+  is_due_in_window        -0.0000      0.0000    +0.0000   +0.0000
+  sibling_fail_rate       +0.0000      0.0000    +0.0000   +0.0000
+
+  grouped drop (correlated features removed together)
+  group                    n   drop: dev   drop: Sp
+  failure history          6    +37.0357    +0.2294
+  deck / context           3    +26.4324    +0.2034
+  volume / maturity        4    +22.7219    +0.1326
+  interval / exposure      5    +54.4935    +0.0200
+  improvement trend        2     -0.0138    +0.0180
+  timing                   2     +0.2876    +0.0018
+  last rating              4     -2.4043    +0.0015
+
+  offset only (all 26 features at their mean): deviance 86.1217 (+20.7450)  Spearman 0.4930
+  features only (offset removed):                deviance 602.5096  Spearman -0.2156
