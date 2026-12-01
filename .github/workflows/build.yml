@@ -17,9 +17,9 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.13'
 
@@ -52,7 +52,7 @@ jobs:
 
       # GitHub zips artifacts on download, so what lands on disk is
       # <name>.zip containing the .ankiaddon. Unzip once, then install.
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: AnkiLeechManagerSaga-${{ github.sha }}
           path: dist/*.ankiaddon
@@ -61,7 +61,7 @@ jobs:
 
       - name: Attach to the release
         if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           files: dist/*.ankiaddon
           generate_release_notes: true
